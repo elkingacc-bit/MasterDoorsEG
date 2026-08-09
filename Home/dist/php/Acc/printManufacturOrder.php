@@ -82,7 +82,7 @@
    <br>
    <table class="table table-bordered">
 	  <?php
-     if($tableType == "Automatic"){
+     if($tableType == "Automatic" || $tableType == "Stock" || $tableType == "Maintenance"){
       echo"<thead>
 	     <th>SN</th>
 	     <th>Description</th>
@@ -115,14 +115,16 @@
       $itemId=$supplierInoiceGetData['ItemRowId'];
       $orderType=$supplierInoiceGetData['soType'];
       if($orderType == "Automatic"){
-       $sqlOrderItems="SELECT `doortype`,`doorspecs`,`motorspecs`,`doorprice`,`doorqty`,`totalprice` FROM `autodoorsoffer` WHERE `id` = $itemId";
+       // نفس مصدر السعر المستخدم فعليًا فى شاشة إضافة فاتورة المورد (supplierInvoiceContant.php):
+       // سعر التكلفة من المصنّع (purchasesCost)، مش سعر البيع للعميل (doorprice/totalprice).
+       $sqlOrderItems="SELECT `doortype`,`doorspecs`,`motorspecs`,`doorqty`,`purchasesCost` FROM `autodoorsoffer` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
        $desc=$itemsData['doortype']." / ".$itemsData['doorspecs']." / ".$itemsData['motorspecs'];
        $qun=$itemsData['doorqty'];
-       $uprice=$itemsData['doorprice'];
-       $supTotal=$itemsData['totalprice'];
-       
+       $uprice=$itemsData['purchasesCost'];
+       $supTotal=($qun * $uprice);
+
        echo"<tr>
         <td>$sn</td>
         <td>$desc</td>
@@ -132,16 +134,16 @@
        </tr>";
       }
       else if($orderType == "Doors" ){
-       $sqlOrderItems="SELECT `itemname`,`itemhight`,`itemwidth`,`itemm2`,`itemqty`,`msquerprice`,`totalprice` FROM `itemoffer` WHERE `id` = $itemId";
+       // زى فوق - purchasesCost بدل msquerprice (سعر بيع العميل لكل م2)
+       $sqlOrderItems="SELECT `itemname`,`itemhight`,`itemwidth`,`itemm2`,`itemqty`,`purchasesCost` FROM `itemoffer` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
 
 
-       
+
        $desc=$itemsData['itemname'];
        $width=$itemsData['itemwidth'];
        $height=$itemsData['itemhight'];
-       $MCOST=$itemsData['msquerprice'];
        if($itemsData['itemm2'] < 1 ){
         $msq=1;
        }
@@ -149,9 +151,10 @@
         $msq=$itemsData['itemm2'];
        }
        $qun=$itemsData['itemqty'];
-       $uprice=($msq * $MCOST);
+       $uprice=$itemsData['purchasesCost'];
+       $MCOST=($msq > 0) ? ($uprice / $msq) : $uprice;
        $supTotal=($qun * $uprice);
-      
+
        echo"<tr>
         <td>$sn</td>
         <td>$desc</td>
@@ -164,6 +167,44 @@
         <td>".number_format(($supTotal), 2)."</td>
        </tr>";
       }
+      else if($orderType == "Stock" ){
+       $sqlOrderItems="SELECT `descripcode`,`descripqty`,`purchasesCost` FROM `stockoffers` WHERE `id` = $itemId";
+       $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
+       $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
+       $stocCode=$itemsData['descripcode'];
+       $sqlStockItemName="SELECT `descriptionname` FROM `stockitems` WHERE `description` = $stocCode";
+       $queryStockItemName=mysqli_query($link,$sqlStockItemName)or die("ERROR_SNSC : 01");
+       $stockItemName=mysqli_fetch_assoc($queryStockItemName);
+       $desc=$stockItemName['descriptionname'];
+       $qun=$itemsData['descripqty'];
+       $uprice=$itemsData['purchasesCost'];
+       $supTotal=($qun * $uprice);
+
+       echo"<tr>
+        <td>$sn</td>
+        <td>$desc</td>
+        <td>$qun</td>
+        <td>".number_format(($uprice), 2)."</td>
+        <td>".number_format(($supTotal), 2)."</td>
+       </tr>";
+      }
+      else if($orderType == "Maintenance" ){
+       $sqlOrderItems="SELECT `type`,`typeqty`,`purchasesCost` FROM `maintoffers` WHERE `id` = $itemId";
+       $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
+       $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
+       $desc=$itemsData['type'];
+       $qun=$itemsData['typeqty'];
+       $uprice=$itemsData['purchasesCost'];
+       $supTotal=($qun * $uprice);
+
+       echo"<tr>
+        <td>$sn</td>
+        <td>$desc</td>
+        <td>$qun</td>
+        <td>".number_format(($uprice), 2)."</td>
+        <td>".number_format(($supTotal), 2)."</td>
+       </tr>";
+      }
       $total+=$supTotal;
       $doorQun+=$qun;
      }
@@ -171,7 +212,7 @@
     </tbody>
     <tfoot>
      <?php
-           if($tableType == "Automatic"){
+           if($tableType == "Automatic" || $tableType == "Stock" || $tableType == "Maintenance"){
       echo"<thead>
        <th></th>
        <th>Total</th>
