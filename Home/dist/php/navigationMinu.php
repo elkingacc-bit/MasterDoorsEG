@@ -68,6 +68,7 @@
 <li class='nav-item'><a href='#' id='cashFlowStatement' class='nav-link'><i class='fas fa-water nav-icon'></i><p>Cash Flow Statement</p></a></li>
 <li class='nav-item'><a href='#' id='budgetVsActual' class='nav-link'><i class='fas fa-coins nav-icon'></i><p>Budget vs Actual</p></a></li>
 <li class='nav-item'><a href='#' id='fixedAssetsRegister' class='nav-link'><i class='fas fa-warehouse nav-icon'></i><p>Fixed Assets Register</p></a></li>
+<li class='nav-item'><a href='#' id='treasuryJournalAudit' class='nav-link'><i class='fas fa-search-dollar nav-icon'></i><p>Treasury Journal Audit</p></a></li>
 	  <li class='nav-item'><a href='#' id='4_3' class='nav-link'><i class='far fa-circle nav-icon'></i><p>Log Report</p></a></li>
     </ul>
    </li>
@@ -457,6 +458,7 @@
 <li class='nav-item'><a href='#' id='cashFlowStatement' class='nav-link'><i class='fas fa-water nav-icon'></i><p>Cash Flow Statement</p></a></li>
 <li class='nav-item'><a href='#' id='budgetVsActual' class='nav-link'><i class='fas fa-coins nav-icon'></i><p>Budget vs Actual</p></a></li>
 <li class='nav-item'><a href='#' id='fixedAssetsRegister' class='nav-link'><i class='fas fa-warehouse nav-icon'></i><p>Fixed Assets Register</p></a></li>
+<li class='nav-item'><a href='#' id='treasuryJournalAudit' class='nav-link'><i class='fas fa-search-dollar nav-icon'></i><p>Treasury Journal Audit</p></a></li>
   </ul>
  </li>
 ";
@@ -1319,6 +1321,16 @@ $("#taxBalance").click(function(){
    $(".data_display").html('');
    $(".m-0").html("Fixed Assets Register");
    $(".data_display").load("dist/php/Acc/allFixedAssetsData.php");
+  });
+
+  /*---------------{ Reports 26 }---------------*/
+  $("#treasuryJournalAudit").click(function(){
+   $('.nav-link').removeClass("active");
+   $(".RptLi2").addClass('active ');
+   $(this).addClass('active ');
+   $(".data_display").html('');
+   $(".m-0").html("Treasury Journal Audit");
+   $(".data_display").load("dist/php/Acc/treasuryJournalAudit.php");
   });
 
   /*---------------{ Add Budget }---------------*/
