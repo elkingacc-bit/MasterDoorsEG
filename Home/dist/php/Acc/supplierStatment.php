@@ -26,6 +26,7 @@
    <th class="col-2">Paid</th>
    <th class="col-2">Balance</th>
    <th class="col-3">Description</th>
+   <th class="col-1">Actions</th>
   </thead>
   <tbody>
    <?php
@@ -60,8 +61,9 @@
      <td>".number_format((0), 2)."</td>
      <td>".number_format(($startBalance), 2)."</td>
      <td>Opening Balance</td>
+     <td></td>
     </tr>";
-    $sqlStatment="SELECT `transactionsDate`,`debtor`,`creditor`,`description`,`transactionCode` FROM `financialTransactions` WHERE `transactionsDate` BETWEEN '$sDate' AND '$eDate' AND `transactionCode` = $tCode";  
+    $sqlStatment="SELECT `transactionsDate`,`debtor`,`creditor`,`description`,`transactionCode`,`tableName`,`tableRowId` FROM `financialTransactions` WHERE `transactionsDate` BETWEEN '$sDate' AND '$eDate' AND `transactionCode` = $tCode";
     $queryStatment=mysqli_query($link,$sqlStatment);
     $sn=0;
     $balance = $startBalance;
@@ -69,6 +71,17 @@
     $sn++;
     $balance += $statment['creditor'];
        $balance -= $statment['debtor'];
+    // فاتورة مورد (أو مستخلص مصنع) مرتبطة بالحركة دي - نعرض زرار عرض الفاتورة/طباعة أمر التصنيع
+    $actionsHtml = '';
+    if ($statment['tableName'] === 'supplierInvoice' && (int)$statment['tableRowId'] > 0) {
+     $invId = (int)$statment['tableRowId'];
+     $actionsHtml = "<button class='btn btn-link btn-sm viewSupplierInvoiceItems' value='$invId' data-toggle='tooltip' data-placement='left' title='View Invoice'>
+      <i class='fas fa-file-invoice' aria-hidden='true' style='font-size:16px;color:#0275d8'></i>
+     </button>
+     <button class='btn btn-link btn-sm printManufacturOrderBtn' value='$invId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
+      <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
+     </button>";
+    }
     echo"<tr>
       <td>$sn</td>
       <td>$statment[transactionsDate]</td>
@@ -76,7 +89,8 @@
       <td>$statment[debtor]</td>
       <td></td>
       <td>$statment[description]</td>
-    </tr>";      
+      <td>$actionsHtml</td>
+    </tr>";
     }
    ?>
   </tbody>
@@ -87,11 +101,60 @@
    <th></th>
    <th><?php echo number_format(($balance), 2); ?></th>
    <th>Closed Balance</th>
+   <th></th>
  </tfoot>
  </table>
 </div>
+<!-- Modal -->
+<div class="modal fade" id="statementInvoiceModal" aria-hidden="true" aria-labelledby="statementInvoiceModalTitle" tabindex="-1">
+ <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+  <div class="modal-content">
+   <div class="modal-header">
+    <h5 class="modal-title" id="statementInvoiceModalTitle">Invoice Items</h5>
+    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+   </div>
+   <div class="modal-body statementInvoiceModalBody"></div>
+  </div>
+ </div>
+</div>
 <script type="text/javascript">
 $(document).ready(function(){
+  $(function(){
+   $('[data-toggle="tooltip"]').tooltip()
+  });
+
+  $(document).on('click', '.viewSupplierInvoiceItems', function(){
+   var invId = $(this).val();
+   $.ajax({
+    url:'dist/php/Acc/supplierOrderItems.php',
+    type:"POST",
+    data:{orderId:invId},
+    success: function(getInvItems){
+     $(".statementInvoiceModalBody").html(getInvItems);
+     $("#statementInvoiceModalTitle").html('Invoice Items');
+     $("#statementInvoiceModal").modal('show');
+    }
+   });
+   return false;
+  });
+
+  $(document).on('click', '.printManufacturOrderBtn', function(){
+   var invId = $(this).val();
+   $.ajax({
+    url:'dist/php/Acc/getPurchasesOrderIdFromInvoice.php',
+    type:"POST",
+    data:{invoiceId:invId},
+    success: function(orderId){
+     if(orderId == 0 || orderId == "0" || orderId == ""){
+      alert("Manufacturing Order not found for this invoice");
+      return;
+     }
+     window.open("dist/php/Acc/printManufacturOrder.php?orderId="+orderId, "_blank");
+    }
+   });
+   return false;
+  });
+
   var titleName = $(".reportTitel").val();
   var currentdate = new Date(); 
   var datetime = currentdate.getDate() + "/"
