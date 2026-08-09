@@ -106,8 +106,10 @@
 	     </thead>
       <tbody>";
      }
-     // Get Offer Data
-     $sqlSupplierInoiceData="SELECT `OIId`,`ItemRowId`,`qty`,`price`,`status`,`SOIdRef`,`soType`,`OIRef` FROM `supporderitems` WHERE `SOIdRef` = $SOId";
+     // Get Offer Data - مجمّعة فى صف واحد لكل صنف (مش صف لكل دفعة استلام) بجمع الكمية المستلمة
+     // من كل الدفعات (نفس ItemRowId/soType ممكن يتكرر فى supporderitems لما الصنف يوصل على
+     // أكتر من شحنة - راجع feedback فى المحادثة).
+     $sqlSupplierInoiceData="SELECT `ItemRowId`,`soType`, SUM(`receivedQTY`) as receivedQTY FROM `supporderitems` WHERE `SOIdRef` = $SOId GROUP BY `ItemRowId`,`soType`";
      $querySupplierInoiceData=mysqli_query($link,$sqlSupplierInoiceData)or die("ERROR_SNSC : 02");
      while($supplierInoiceGetData=mysqli_fetch_assoc($querySupplierInoiceData)){
       $sn++;
@@ -117,11 +119,14 @@
       if($orderType == "Automatic"){
        // نفس مصدر السعر المستخدم فعليًا فى شاشة إضافة فاتورة المورد (supplierInvoiceContant.php):
        // سعر التكلفة من المصنّع (purchasesCost)، مش سعر البيع للعميل (doorprice/totalprice).
-       $sqlOrderItems="SELECT `doortype`,`doorspecs`,`motorspecs`,`doorqty`,`purchasesCost` FROM `autodoorsoffer` WHERE `id` = $itemId";
+       // الكمية كمان لازم تيجي من الكمية المستلمة فعليًا فى الدفعة دي (receivedQTY فى supporderitems)
+       // مش من الكمية الكليه الأصلية للعرض (doorqty) - عشان لو الصنف اتستلم على أكتر من دفعة،
+       // كل صف بيمثل دفعة منفصلة وكانت الكمية الكليه بتتكرر مع كل دفعة بدل نصيبها بس.
+       $sqlOrderItems="SELECT `doortype`,`doorspecs`,`motorspecs`,`purchasesCost` FROM `autodoorsoffer` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
        $desc=$itemsData['doortype']." / ".$itemsData['doorspecs']." / ".$itemsData['motorspecs'];
-       $qun=$itemsData['doorqty'];
+       $qun=$supplierInoiceGetData['receivedQTY'];
        $uprice=$itemsData['purchasesCost'];
        $supTotal=($qun * $uprice);
 
@@ -134,8 +139,9 @@
        </tr>";
       }
       else if($orderType == "Doors" ){
-       // زى فوق - purchasesCost بدل msquerprice (سعر بيع العميل لكل م2)
-       $sqlOrderItems="SELECT `itemname`,`itemhight`,`itemwidth`,`itemm2`,`itemqty`,`purchasesCost` FROM `itemoffer` WHERE `id` = $itemId";
+       // زى فوق - purchasesCost بدل msquerprice (سعر بيع العميل لكل م2)، وreceivedQTY بدل itemqty
+       // (نفس سبب Automatic فوق - الكمية دي كمية الدفعة، مش الكمية الكليه للعرض).
+       $sqlOrderItems="SELECT `itemname`,`itemhight`,`itemwidth`,`itemm2`,`purchasesCost` FROM `itemoffer` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
 
@@ -150,7 +156,7 @@
        else{
         $msq=$itemsData['itemm2'];
        }
-       $qun=$itemsData['itemqty'];
+       $qun=$supplierInoiceGetData['receivedQTY'];
        $uprice=$itemsData['purchasesCost'];
        $MCOST=($msq > 0) ? ($uprice / $msq) : $uprice;
        $supTotal=($qun * $uprice);
@@ -168,7 +174,7 @@
        </tr>";
       }
       else if($orderType == "Stock" ){
-       $sqlOrderItems="SELECT `descripcode`,`descripqty`,`purchasesCost` FROM `stockoffers` WHERE `id` = $itemId";
+       $sqlOrderItems="SELECT `descripcode`,`purchasesCost` FROM `stockoffers` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
        $stocCode=$itemsData['descripcode'];
@@ -176,7 +182,7 @@
        $queryStockItemName=mysqli_query($link,$sqlStockItemName)or die("ERROR_SNSC : 01");
        $stockItemName=mysqli_fetch_assoc($queryStockItemName);
        $desc=$stockItemName['descriptionname'];
-       $qun=$itemsData['descripqty'];
+       $qun=$supplierInoiceGetData['receivedQTY'];
        $uprice=$itemsData['purchasesCost'];
        $supTotal=($qun * $uprice);
 
@@ -189,11 +195,11 @@
        </tr>";
       }
       else if($orderType == "Maintenance" ){
-       $sqlOrderItems="SELECT `type`,`typeqty`,`purchasesCost` FROM `maintoffers` WHERE `id` = $itemId";
+       $sqlOrderItems="SELECT `type`,`purchasesCost` FROM `maintoffers` WHERE `id` = $itemId";
        $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
        $itemsData=mysqli_fetch_assoc($queryOrderItemsData);
        $desc=$itemsData['type'];
-       $qun=$itemsData['typeqty'];
+       $qun=$supplierInoiceGetData['receivedQTY'];
        $uprice=$itemsData['purchasesCost'];
        $supTotal=($qun * $uprice);
 
