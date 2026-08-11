@@ -7,6 +7,7 @@
   </thead>
   <tbody>
    <?php
+   include_once("../authCheck.php");
    include_once("../connection.php");
     $sqlAccountantCodeData="SELECT `accountant_code_Id`,`accountCode`,`accountName` FROM `accountantcode` WHERE `codeLen` = 12 ";  
     $queryAccountantCodeData=mysqli_query($link,$sqlAccountantCodeData);

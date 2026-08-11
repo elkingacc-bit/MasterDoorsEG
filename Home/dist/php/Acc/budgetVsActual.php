@@ -89,7 +89,7 @@
   </thead>
   <tbody>
    <?php if (empty($accountCodes)): ?>
-    <tr><td colspan="28">No budget lines for this year - أضف بنود موازنة من صفحة "Add Budget"</td></tr>
+    <tr><td colspan="29">No budget lines for this year - أضف بنود موازنة من صفحة "Add Budget"</td></tr>
    <?php endif; ?>
    <?php foreach ($accountCodes as $code):
     $name = $accountMeta[$code]['name'] ?? $code;

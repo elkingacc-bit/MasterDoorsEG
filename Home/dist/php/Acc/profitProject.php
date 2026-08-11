@@ -79,16 +79,20 @@
     # Manufactur Order    
     $sqlOrderItems="SELECT sum(`totalAmout`) as purValue,`supplierid` FROM `purchasesorder` WHERE `jobref` = $jopId GROUP BY `supplierid`";
     $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
-    if($itemsData=mysqli_fetch_assoc($queryOrderItemsData)){
+    $totalPurchases=0;
+    while($itemsData=mysqli_fetch_assoc($queryOrderItemsData)){
+     $totalPurchases+=$itemsData['purValue'];
+    }
+    if($totalPurchases > 0){
      $poSN ++ ;
-     $projectExpencess+=$itemsData['purValue'];
+     $projectExpencess+=$totalPurchases;
      echo"<tr>
       <td>$poSN </td>
       <td></td>
-      <td>".number_format(($itemsData['purValue']), 2)."</td> 
+      <td>".number_format(($totalPurchases), 2)."</td>
       <td>Manufacture</td>
       <td>Purchases</td>
-     </tr>";      
+     </tr>";
     }
     # Get Hardware Cost
     $sqlOrderItems="SELECT `id` FROM `itemoffer` WHERE `jobref` = $jopId";
@@ -100,15 +104,15 @@
       $rowId=$itemsData['id'];
       $sqlOrderItemsHW="SELECT `descripcode`,sum(`descripquantity`) as num FROM `offerproperties` WHERE  `ioidref` = $rowId GROUP BY `descripcode`";
       $queryOrderItemsDataHW=mysqli_query($link,$sqlOrderItemsHW)or die("ERROR_SNSC : 01");
-      if($itemsHW=mysqli_fetch_assoc($queryOrderItemsDataHW)){
-       $desCode=$itemsHW['descripcode'];
+      while($itemsHW=mysqli_fetch_assoc($queryOrderItemsDataHW)){
+       $desCode=mysqli_real_escape_string($link,$itemsHW['descripcode']);
        //Stock Cost
-       $sqlStockCost="SELECT `amount` FROM `warehouse` WHERE `description` = $desCode ";
+       $sqlStockCost="SELECT `amount` FROM `warehouse` WHERE `description` = '$desCode' ";
        $queryStockCost=mysqli_query($link,$sqlStockCost)or die("ERROR :01-CCN_ACC_S".mysqli_error($link));
        if($resStockCost=mysqli_fetch_assoc($queryStockCost)){
         $uprice=($itemsHW['num'] * $resStockCost['amount']);
-        $totalPrice+=$uprice;        
-       }        
+        $totalPrice+=$uprice;
+       }
       }
      }
      $projectExpencess+=$totalPrice;
@@ -132,7 +136,7 @@
     </tr>";
     if($stutsValue <= 0){
      $valueBar="<div class='progress'>
-      <div class='progress-bar progress-bar-striped bg-success' role='progressbar' style='width: $stutsValue%' aria-valuenow='$stutsValue' aria-valuemin='0' aria-valuemax='10'>
+      <div class='progress-bar progress-bar-striped bg-danger' role='progressbar' style='width: $stutsValue%' aria-valuenow='$stutsValue' aria-valuemin='0' aria-valuemax='10'>
       $stutsValue%</div>
      </div>";
     }
@@ -169,7 +173,7 @@
     $stutsCollect=number_format(($stutsCollect2), 2);
     if($stutsCollect <= 0){
      $collectBar="<div class='progress'>
-      <div class='progress-bar progress-bar-striped bg-success' role='progressbar' style='width: $stutsCollect%' aria-valuenow='$stutsCollect' aria-valuemin='0' aria-valuemax='10'>
+      <div class='progress-bar progress-bar-striped bg-danger' role='progressbar' style='width: $stutsCollect%' aria-valuenow='$stutsCollect' aria-valuemin='0' aria-valuemax='10'>
        $stutsCollect%
       </div>
      </div>";

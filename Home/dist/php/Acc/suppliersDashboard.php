@@ -25,7 +25,7 @@
        $totalManufacturValid=0;
        $allManufacturOrder=0;
        $sqlAllManufacturing="SELECT sum(`totalAmout`) AS totalAllInv FROM `purchasesorder`";
-       $queryAllStatment=mysqli_query($link,$sqlAllManufacturing);
+       $queryAllStatment=mysqli_query($link,$sqlAllManufacturing)or die("ERROR :01-AU_AU_S".mysqli_error($link));
        $statmentAllManufactur=mysqli_fetch_assoc($queryAllStatment);
        $allManufacturOrder=$statmentAllManufactur['totalAllInv'];
 
@@ -50,7 +50,7 @@
         $statmentManufactur=['totalInv'=>$purchaseOrderTotals[$resGetManufactur['suppliercode']] ?? null];
         $Manufacturpayment=['paymentAmount'=>$cashWithdrawalTotals[$resGetManufactur['suppliercode']] ?? null];
         $valiedManufacturAmount= ($statmentManufactur['totalInv'] - $Manufacturpayment['paymentAmount']);
-        $perSubManufactur=($statmentManufactur['totalInv']/$allManufacturOrder)*100;
+        $perSubManufactur=($allManufacturOrder > 0) ? (($statmentManufactur['totalInv']/$allManufacturOrder)*100) : 0;
         $perManufactur=number_format(($perSubManufactur), 2)." % ";
         if($valiedManufacturAmount > 0){
          $totalManufacturOrder += $statmentManufactur['totalInv'];

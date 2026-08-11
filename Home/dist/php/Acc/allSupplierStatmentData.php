@@ -17,21 +17,27 @@
  <table class="table table-sm table-bordered table-striped myTableSupplierD w-100">
   <thead  class="bg-primary text-center">
    <th>Date</th>
-   <th>Order</th>  
+   <th>Order</th>
    <th>Payment</th>
    <th>Description</th>
+   <th>Actions</th>
   </thead>
   <tbody>
    <?php
-    $sqlStatment="SELECT `purchasesOrderDate` AS `date`, `totalAmout` AS `amount_or_debtor`, 'invoice' AS `transaction_type`,`purchasesOrderNum` AS `disc`
+    // ضفنا refId - أمر التصنيع (purchasesorderid) لصفوف الـ invoice، ورقم الفاتورة
+    // (suppliersInvoiceId) لصفوف الـ invoice2 - عشان أزرار عرض الفاتورة/طباعة أمر التصنيع.
+    // paiedStuts=3 يعني فاتورة مشتريات/مخزن مالهاش أمر تصنيع خالص - لازم نميزها عشان منعرضش
+    // زرار طباعة أمر تصنيع هيفشل دايمًا على فاتورة من النوع ده.
+    $sqlStatment="SELECT `purchasesorderid` AS refId, `purchasesOrderDate` AS `date`, `totalAmout` AS `amount_or_debtor`, 'invoice' AS `transaction_type`,`purchasesOrderNum` AS `disc`, 1 AS isManufactur
     FROM `purchasesorder`
     WHERE supplierid = $tCode
     UNION ALL  -- Use UNION if you want to remove duplicate rows
-    SELECT `suppliersInvoiceDate` AS `date`, `suppliersInvoiceTotal` AS `amount_or_debtor`, 'invoice2' AS `transaction_type`,`suppliersInvoiceNumber` AS `disc` 
+    SELECT `suppliersInvoiceId` AS refId, `suppliersInvoiceDate` AS `date`, `suppliersInvoiceTotal` AS `amount_or_debtor`, 'invoice2' AS `transaction_type`,`suppliersInvoiceNumber` AS `disc`,
+     CASE WHEN `paiedStuts` = 3 THEN 0 ELSE 1 END AS isManufactur
     FROM `supplierinvoice`
     WHERE `supplierCode` = $tCode
     UNION ALL  -- Use UNION if you want to remove duplicate rows
-    SELECT `transactionDate` AS `date`, `withdrawal` AS `amount_or_debtor`, 'transaction' AS `transaction_type`,`description` AS `disc` 
+    SELECT NULL AS refId, `transactionDate` AS `date`, `withdrawal` AS `amount_or_debtor`, 'transaction' AS `transaction_type`,`description` AS `disc`, 0 AS isManufactur
     FROM `cash_transaction`
     WHERE `account` = $tCode AND description != 'Invoice Supplier'";
     $queryStatment=mysqli_query($link,$sqlStatment);
@@ -40,10 +46,15 @@
     $paid=0;
     while($statment=mysqli_fetch_assoc($queryStatment)){
      $sn++;
+     $actionsHtml='';
      if($statment['transaction_type'] == 'invoice'){
       $credit=$statment['amount_or_debtor'];
       $debet = 0;
       $disc="Invoice Num - ".$statment['disc'];
+      $refId=(int)$statment['refId'];
+      $actionsHtml = "<button class='btn btn-link btn-sm printManufacturOrderBtn2' value='$refId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
+       <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
+      </button>";
      }
      else if($statment['transaction_type'] == 'transaction'){
       $debet=$statment['amount_or_debtor'];
@@ -54,6 +65,15 @@
       $credit=$statment['amount_or_debtor'];
       $debet = 0;
       $disc="Invoice Num - ".$statment['disc'];
+      $refId=(int)$statment['refId'];
+      $actionsHtml = "<button class='btn btn-link btn-sm viewSupplierInvoiceItems2' value='$refId' data-toggle='tooltip' data-placement='left' title='View Invoice'>
+       <i class='fas fa-file-invoice' aria-hidden='true' style='font-size:16px;color:#0275d8'></i>
+      </button>";
+      if((int)$statment['isManufactur'] === 1){
+       $actionsHtml .= "<button class='btn btn-link btn-sm printManufacturOrderFromInvoiceBtn' value='$refId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
+        <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
+       </button>";
+      }
      }
      $inv+= $credit;
      $paid+= $debet;
@@ -62,7 +82,8 @@
       <td>".number_format(($credit), 2)."</td>
       <td>".number_format(($debet), 2)."</td>
       <td>$disc</td>
-     </tr>";      
+      <td>$actionsHtml</td>
+     </tr>";
     }
     $balance=($inv - $paid);
    ?>
@@ -72,14 +93,73 @@
    <th></th>
    <th></th>
    <th><?php echo number_format(($balance), 2); ?></th>
+   <th></th>
   </tfoot>
  </table>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="statementInvoiceModal2" aria-hidden="true" aria-labelledby="statementInvoiceModal2Title" tabindex="-1">
+ <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+  <div class="modal-content">
+   <div class="modal-header">
+    <h5 class="modal-title" id="statementInvoiceModal2Title">Invoice Items</h5>
+    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+   </div>
+   <div class="modal-body statementInvoiceModal2Body"></div>
+  </div>
+ </div>
 </div>
 <script type="text/javascript">
  $(document).ready(function(){
   var titleName = $(".reportTitel").val();
   $('.m-0').html('');
   $('.m-0').html(titleName);
+
+  $(function(){
+   $('[data-toggle="tooltip"]').tooltip()
+  });
+
+  $(document).on('click', '.printManufacturOrderBtn2', function(){
+   var refId = $(this).val();
+   if(refId == '0' || refId == ''){
+    alert('Manufacturing Order not found');
+    return false;
+   }
+   window.open("dist/php/Acc/printManufacturOrder.php?orderId="+refId, "_blank");
+   return false;
+  });
+
+  $(document).on('click', '.viewSupplierInvoiceItems2', function(){
+   var invId = $(this).val();
+   $.ajax({
+    url:'dist/php/Acc/viewSupplierInvoiceItemsRouter.php',
+    type:"POST",
+    data:{orderId:invId},
+    success: function(getInvItems){
+     $(".statementInvoiceModal2Body").html(getInvItems);
+     $("#statementInvoiceModal2Title").html('Invoice Items');
+     $("#statementInvoiceModal2").modal('show');
+    }
+   });
+   return false;
+  });
+
+  $(document).on('click', '.printManufacturOrderFromInvoiceBtn', function(){
+   var invId = $(this).val();
+   $.ajax({
+    url:'dist/php/Acc/getPurchasesOrderIdFromInvoice.php',
+    type:"POST",
+    data:{invoiceId:invId},
+    success: function(orderId){
+     if(orderId == 0 || orderId == "0" || orderId == ""){
+      alert("Manufacturing Order not found for this invoice");
+      return;
+     }
+     window.open("dist/php/Acc/printManufacturOrder.php?orderId="+orderId, "_blank");
+    }
+   });
+   return false;
+  });
   var currentdate = new Date(); 
   var datetime = currentdate.getDate() + "/"
                + (currentdate.getMonth()+1)  + "/" 

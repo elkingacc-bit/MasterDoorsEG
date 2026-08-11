@@ -1201,7 +1201,7 @@ $("#taxBalance").click(function(){
    $(".RptLi2").addClass('active ');
    $(this).addClass('active ');   
    $(".data_display").html('');
-   $(".m-0").html("Cash Flow Statement");
+   $(".m-0").html("Income Statement");
    $(".data_display").load("dist/php/Acc/showIncomStatment.php");
   });
   /*---------------{ Reports 16 }---------------*/
@@ -1229,7 +1229,7 @@ $("#taxBalance").click(function(){
    $(".RptLi2").addClass('active ');
    $(this).addClass('active ');
    $(".data_display").html('');
-   $(".m-0").html("Sales Commission");
+   $(".m-0").html("Outcome Statement");
    $(".data_display").load("dist/php/Acc/allOutComeCash.php");
   });
 

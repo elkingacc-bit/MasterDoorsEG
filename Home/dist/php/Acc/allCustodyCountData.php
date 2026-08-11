@@ -15,6 +15,7 @@
    <?php
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
+    include_once("../authCheck.php");
     $sqlCustodyData="SELECT `empCode` , sum(`amount`) as cash,sum(`cashBack`) as comback FROM `custody` WHERE  `custodyRef` = 1 GROUP BY `empCode`";
     $queryCustodyData=mysqli_query($link,$sqlCustodyData)or die("ERROR_SNSC : 02");
     $sn=0;

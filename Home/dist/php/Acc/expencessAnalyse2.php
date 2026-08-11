@@ -5,7 +5,8 @@
  <?php
   date_default_timezone_set("Africa/Cairo");
   include_once("../connection.php");
-  $sYear=$_POST['startDate'];
+  include_once("../authCheck.php");
+  $sYear=(int)$_POST['startDate'];
  ?>
  <h3>Operation Expencess Analysis <small><?php echo $sYear; ?> </small>  </h3>    
  <table class="table table-bordered table-striped w-100 myTableExpencess">

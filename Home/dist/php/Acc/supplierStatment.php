@@ -31,8 +31,8 @@
   <tbody>
    <?php
     //Get Start Work Date
-    $sqlStatmentStart="SELECT `transactionsDate` FROM `financialTransactions` WHERE `transactionCode` = $tCode ORDER BY `transactionsDate` ASC LIMIT 1";  
-    $queryStatmentStart=mysqli_query($link,$sqlStatmentStart);
+    $sqlStatmentStart="SELECT `transactionsDate` FROM `financialTransactions` WHERE `transactionCode` = $tCode ORDER BY `transactionsDate` ASC LIMIT 1";
+    $queryStatmentStart=mysqli_query($link,$sqlStatmentStart)or die("ERROR :01-AU_AU_S".mysqli_error($link));
     if($statmentStart=mysqli_fetch_assoc($queryStatmentStart)){
      $srartWorkDate=$statmentStart['transactionsDate'];  
      if($srartWorkDate > $sDate){
@@ -41,8 +41,8 @@
      else{
       $sqlStatmentStartBalance="SELECT (sum(`creditor`) - sum(`debtor`)) as balance 
       FROM `financialTransactions` 
-      WHERE `transactionsDate` < '$sDate' AND `transactionCode` = $tCode ";  
-      $queryStatmentStartBalance=mysqli_query($link,$sqlStatmentStartBalance);
+      WHERE `transactionsDate` < '$sDate' AND `transactionCode` = $tCode ";
+      $queryStatmentStartBalance=mysqli_query($link,$sqlStatmentStartBalance)or die("ERROR :01-AU_AU_S".mysqli_error($link));
       if($statmentStartBalance=mysqli_fetch_assoc($queryStatmentStartBalance)){
        $startBalance=$statmentStartBalance['balance'];        
       }
@@ -63,8 +63,13 @@
      <td>Opening Balance</td>
      <td></td>
     </tr>";
-    $sqlStatment="SELECT `transactionsDate`,`debtor`,`creditor`,`description`,`transactionCode`,`tableName`,`tableRowId` FROM `financialTransactions` WHERE `transactionsDate` BETWEEN '$sDate' AND '$eDate' AND `transactionCode` = $tCode";
-    $queryStatment=mysqli_query($link,$sqlStatment);
+    // LEFT JOIN عشان نعرف نوع الفاتورة (paiedStuts=3 يعني مشتريات/مخزن - مالهاش أمر تصنيع خالص)
+    // فمانعرضش زرار طباعة أمر تصنيع هيفشل دايمًا على الفواتير دي.
+    $sqlStatment="SELECT ft.`transactionsDate`,ft.`debtor`,ft.`creditor`,ft.`description`,ft.`transactionCode`,ft.`tableName`,ft.`tableRowId`, si.`paiedStuts`
+     FROM `financialTransactions` ft
+     LEFT JOIN `supplierInvoice` si ON ft.`tableName` = 'supplierInvoice' AND si.`suppliersInvoiceId` = ft.`tableRowId`
+     WHERE ft.`transactionsDate` BETWEEN '$sDate' AND '$eDate' AND ft.`transactionCode` = $tCode";
+    $queryStatment=mysqli_query($link,$sqlStatment)or die("ERROR :01-AU_AU_S".mysqli_error($link));
     $sn=0;
     $balance = $startBalance;
     while($statment=mysqli_fetch_assoc($queryStatment)){
@@ -77,17 +82,19 @@
      $invId = (int)$statment['tableRowId'];
      $actionsHtml = "<button class='btn btn-link btn-sm viewSupplierInvoiceItems' value='$invId' data-toggle='tooltip' data-placement='left' title='View Invoice'>
       <i class='fas fa-file-invoice' aria-hidden='true' style='font-size:16px;color:#0275d8'></i>
-     </button>
-     <button class='btn btn-link btn-sm printManufacturOrderBtn' value='$invId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
-      <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
      </button>";
+     if ((int)$statment['paiedStuts'] !== 3) {
+      $actionsHtml .= "<button class='btn btn-link btn-sm printManufacturOrderBtn' value='$invId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
+       <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
+      </button>";
+     }
     }
     echo"<tr>
       <td>$sn</td>
       <td>$statment[transactionsDate]</td>
       <td>$statment[creditor]</td>
       <td>$statment[debtor]</td>
-      <td></td>
+      <td>".number_format(($balance), 2)."</td>
       <td>$statment[description]</td>
       <td>$actionsHtml</td>
     </tr>";
@@ -126,7 +133,7 @@ $(document).ready(function(){
   $(document).on('click', '.viewSupplierInvoiceItems', function(){
    var invId = $(this).val();
    $.ajax({
-    url:'dist/php/Acc/supplierOrderItems.php',
+    url:'dist/php/Acc/viewSupplierInvoiceItemsRouter.php',
     type:"POST",
     data:{orderId:invId},
     success: function(getInvItems){

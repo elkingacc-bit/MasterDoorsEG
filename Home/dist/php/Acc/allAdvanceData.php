@@ -13,17 +13,18 @@
    <?php
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
+    include_once("../authCheck.php");
 
     // Pre-fetch per-employee advance aggregates in 2 queries instead of 2 per employee
     $advanceLastDates1=[];
     $sqlAdvanceLastAll1="SELECT `empId`, MAX(`advanceDate`) as lastDate FROM `advance` WHERE `recevedRef` = 1 AND `recived` > 0 GROUP BY `empId`";
-    $queryAdvanceLastAll1=mysqli_query($link,$sqlAdvanceLastAll1);
+    $queryAdvanceLastAll1=mysqli_query($link,$sqlAdvanceLastAll1)or die("ERROR LOA_S:01");
     while($row=mysqli_fetch_assoc($queryAdvanceLastAll1)){
      $advanceLastDates1[$row['empId']]=$row['lastDate'];
     }
     $advanceStatments1=[];
     $sqlAdvanceStatmentAll1="SELECT `empId`, sum(`recived`) as withdrow, sum(`cashback`) as returned FROM `advance` WHERE `recevedRef` = 1 GROUP BY `empId`";
-    $queryAdvanceStatmentAll1=mysqli_query($link,$sqlAdvanceStatmentAll1);
+    $queryAdvanceStatmentAll1=mysqli_query($link,$sqlAdvanceStatmentAll1)or die("ERROR LOA_S:01");
     while($row=mysqli_fetch_assoc($queryAdvanceStatmentAll1)){
      $advanceStatments1[$row['empId']]=$row;
     }
@@ -68,13 +69,13 @@
     // Pre-fetch per-staff advance aggregates in 2 queries instead of 2 per staff member
     $advanceLastDates2=[];
     $sqlAdvanceLastAll2="SELECT `empId`, MAX(`advanceDate`) as lastDate FROM `advance` WHERE `recevedRef` = 2 AND `recived` > 0 GROUP BY `empId`";
-    $queryAdvanceLastAll2=mysqli_query($link,$sqlAdvanceLastAll2);
+    $queryAdvanceLastAll2=mysqli_query($link,$sqlAdvanceLastAll2)or die("ERROR LOA_S:01");
     while($row=mysqli_fetch_assoc($queryAdvanceLastAll2)){
      $advanceLastDates2[$row['empId']]=$row['lastDate'];
     }
     $advanceStatments2=[];
     $sqlAdvanceStatmentAll2="SELECT `empId`, sum(`recived`) as withdrow, sum(`cashback`) as returned FROM `advance` WHERE `recevedRef` = 2 GROUP BY `empId`";
-    $queryAdvanceStatmentAll2=mysqli_query($link,$sqlAdvanceStatmentAll2);
+    $queryAdvanceStatmentAll2=mysqli_query($link,$sqlAdvanceStatmentAll2)or die("ERROR LOA_S:01");
     while($row=mysqli_fetch_assoc($queryAdvanceStatmentAll2)){
      $advanceStatments2[$row['empId']]=$row;
     }

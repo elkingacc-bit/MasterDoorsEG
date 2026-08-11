@@ -1,4 +1,5 @@
 <?php
+ include_once("../authCheck.php");
  include_once("../connection.php");
 
  // رقم الحساب المطلوب التقرير عنه
