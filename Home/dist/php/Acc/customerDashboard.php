@@ -1,5 +1,6 @@
 <?php
 include_once("../connection.php");
+include_once("../authCheck.php");
 
 /**
  * -----------------------------------------------------------------
@@ -88,6 +89,7 @@ function buildRow($custCode, $customerName, $poAmount, $collected, $valid, $prog
  * -----------------------------------------------------------------
  */
 $groupRowsABCD = ['A' => '', 'B' => '', 'C' => '', 'D' => ''];
+$activeCustomerCount = 0;
 
 $customerPoSql = "SELECT `customerpo`.`custCode`, (SUM(`poVal`) + SUM(`POVat`)) as poAmount
               FROM `customerpo`
@@ -110,7 +112,9 @@ while ($custPoRes = mysqli_fetch_assoc($customerPoQuery)) {
 
     if ($poAmount <= 0) {
         continue;
-    } elseif ($progress >= 0 && $progress <= 15) {
+    }
+    $activeCustomerCount++;
+    if ($progress >= 0 && $progress <= 15) {
         $groupRowsABCD['A'] .= $row;
     } elseif ($progress > 15 && $progress <= 50) {
         $groupRowsABCD['B'] .= $row;
@@ -121,6 +125,7 @@ while ($custPoRes = mysqli_fetch_assoc($customerPoQuery)) {
     }
 }
 ?>
+<h5 class="text-center">عدد العملاء أصحاب مشاريع نشطة (jobref = 3): <?php echo $activeCustomerCount; ?></h5>
 <input type="text" id="customerName" class="form-control">
 
 <div class="row">
