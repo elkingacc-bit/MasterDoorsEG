@@ -15,6 +15,7 @@
    <?php
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
+    include_once("../authCheck.php");
     $sqlAllCustodyData="SELECT c.`custodyTransactionDate`, c.`poNum`, c.`discription`, c.`empCode`, c.`amount`, c.`cashBack`, c.`closedDate`, u.`fullname`
      FROM `custody` c
      LEFT JOIN `users` u ON u.`userid` = c.`empCode`

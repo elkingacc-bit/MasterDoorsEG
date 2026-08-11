@@ -19,17 +19,20 @@
   <thead  class="bg-primary text-center">
    <th>Date</th>
    <th>Project</th>
-   <th>Order</th>  
+   <th>Order</th>
    <th>Payment</th>
    <th>Description</th>
+   <th>Actions</th>
   </thead>
   <tbody>
    <?php
-    $sqlStatment="SELECT `purchasesOrderDate` AS `date`, `jobref` AS jobId, `totalAmout` AS `amount_or_debtor`, 'invoice' AS `transaction_type`, `purchasesOrderNum` AS `disc`
+    // ضفنا refId - كود أمر التصنيع (purchasesorderid) لصفوف الـ invoice، عشان زرار طباعة أمر
+    // التصنيع - مفيش refId لصفوف الدفعات (transaction) فهيتسجل NULL.
+    $sqlStatment="SELECT `purchasesorderid` AS refId, `purchasesOrderDate` AS `date`, `jobref` AS jobId, `totalAmout` AS `amount_or_debtor`, 'invoice' AS `transaction_type`, `purchasesOrderNum` AS `disc`
     FROM `purchasesorder`
-    WHERE supplierid = $tCode    
+    WHERE supplierid = $tCode
     UNION ALL
-    SELECT `transactionDate` AS `date`, NULL AS `jobref` , `withdrawal` AS `amount_or_debtor`, 'transaction' AS `transaction_type`, `description` AS `disc`
+    SELECT NULL AS refId, `transactionDate` AS `date`, NULL AS `jobref` , `withdrawal` AS `amount_or_debtor`, 'transaction' AS `transaction_type`, `description` AS `disc`
     FROM `cash_transaction`
     WHERE `account` = $tCode AND description != 'Invoice Supplier'";
     $queryStatment=mysqli_query($link,$sqlStatment);
@@ -41,10 +44,15 @@
      $jobId=$statment['jobId'];
      $project=$jobId;
      $sn++;
+     $actionsHtml='';
      if($statment['transaction_type'] == 'invoice'){
       $credit=$statment['amount_or_debtor'];
       $debet = 0;
       $disc="Invoice Num - ".$statment['disc'];
+      $refId=(int)$statment['refId'];
+      $actionsHtml = "<button class='btn btn-link btn-sm printManufacturOrderBtn2' value='$refId' data-toggle='tooltip' data-placement='left' title='Print Manufacturing Order'>
+       <i class='fas fa-print' aria-hidden='true' style='font-size:16px;color:#5cb85c'></i>
+      </button>";
      }
      else if($statment['transaction_type'] == 'transaction'){
       $debet=$statment['amount_or_debtor'];
@@ -55,7 +63,7 @@
       $sqlProject="SELECT projectName  FROM job where jobId = $jobId ";
       $queryProject=mysqli_query($link,$sqlProject);
       if($resProject=mysqli_fetch_assoc($queryProject)){
-       $project=$resProject['projectName'];    
+       $project=$resProject['projectName'];
       }
      }
      $inv+= $credit;
@@ -66,6 +74,7 @@
       <td>".number_format(($credit), 2)."</td>
       <td>".number_format(($debet), 2)."</td>
       <td>$disc</td>
+      <td>$actionsHtml</td>
      </tr>";
     }
     $balance=($inv - $paid);
@@ -76,6 +85,7 @@
    <th></th>
    <th></th>
    <th><?php echo number_format(($balance), 2); ?></th>
+   <th></th>
   </tfoot>
  </table>
 </div>
@@ -193,8 +203,19 @@
 
    });
 
+  $(function(){
+   $('[data-toggle="tooltip"]').tooltip()
+  });
 
-
+  $(document).on('click', '.printManufacturOrderBtn2', function(){
+   var refId = $(this).val();
+   if(refId == '0' || refId == ''){
+    alert('Manufacturing Order not found');
+    return false;
+   }
+   window.open("dist/php/Acc/printManufacturOrder.php?orderId="+refId, "_blank");
+   return false;
+  });
 
 });
 </script>

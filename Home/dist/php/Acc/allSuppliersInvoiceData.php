@@ -156,7 +156,7 @@
         var api = this.api(), data;
         var intval = function(i){
             return typeof i === 'string' ?
-            i.replace(/[\A]/g, '')*1:
+            i.replace(/[\$,]/g, '')*1:
             typeof i === 'number' ?
             i : 0;
         };

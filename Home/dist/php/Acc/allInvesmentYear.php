@@ -19,6 +19,7 @@
    <?php
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
+    include_once("../authCheck.php");
     $myDate=date('Y-m-d');
     $gn=0;
     for ($categoryNum=10; $categoryNum < 16 ; $categoryNum++) { 
@@ -66,14 +67,14 @@
       $salesTotalPrice = 0;
      }
      //
-     if($buyTotalPrice == 0 ){
+     if($buyTotalCount == 0 ){
       $buyUnitPrice=0;
      }
      else{
       $buyUnitPrice=($buyTotalPrice / $buyTotalCount);
      }
      //
-     if($salesTotalPrice == 0 ){
+     if($salesTotalCount == 0 ){
       $salesUnitPrice=0;
      }
      else{
@@ -89,9 +90,9 @@
       $netProfit=$bProfit;
      }
       
-$sqlAccountantOutcom="SELECT sum(`debtor`) as debt,sum(`creditor`) as cridt FROM `financialTransactions` 
-WHERE `transactionCode` LIKE '6%'"; 
-$queryAccountantOutcome=mysqli_query($link,$sqlAccountantOutcom);
+$sqlAccountantOutcom="SELECT sum(`debtor`) as debt,sum(`creditor`) as cridt FROM `financialTransactions`
+WHERE `transactionCode` LIKE '6%'";
+$queryAccountantOutcome=mysqli_query($link,$sqlAccountantOutcom)or die("ERROR_SNSC : 01");
 $tOucomeCount=mysqli_num_rows($queryAccountantOutcome);
 if($tOucomeCount > 0){
 $tOucome=mysqli_fetch_assoc($queryAccountantOutcome);
@@ -113,6 +114,8 @@ $netInstallment = 0;
      $profit=0;
      While($invesmentData=mysqli_fetch_assoc($queryInvesment)){
       $sn++;
+      $buyCount=0;
+      $salesCount=0;
       if($invesmentData['salesAmount'] == 0){
        $buyCount=$invesmentData['quantaty'];
        $salesCount=0;

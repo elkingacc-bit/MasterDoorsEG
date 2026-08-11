@@ -13,6 +13,7 @@
   </thead>
   <tbody>
    <?php
+    include_once("../authCheck.php");
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
     $sYear=date('Y');

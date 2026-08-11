@@ -1,4 +1,5 @@
 <?php
+ include_once("../authCheck.php");
  include_once("../connection.php");
 
  // FIX: تنظيف مدخل $_POST قبل استخدامه في استعلام SQL (حماية من SQL Injection)

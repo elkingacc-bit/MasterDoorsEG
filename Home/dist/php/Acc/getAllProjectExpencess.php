@@ -1,6 +1,7 @@
 <?php
 date_default_timezone_set("Africa/Cairo");
 include_once("../connection.php");
+include_once("../authCheck.php");
 
 // ---------------------------------------------------------------
 // 1) تنقية المدخل الأساسي (كان يُستخدم خام في الاستعلام - ثغرة SQLi)

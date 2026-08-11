@@ -10,18 +10,42 @@
    <?php
     date_default_timezone_set("Africa/Cairo");
     include_once("../connection.php");
-    $orderId=$_POST['orderId'];
-    $sqlSupplierStockInv="SELECT `supplierOrderNum` FROM `supplierInvoice` WHERE `suppliersInvoiceId` = $orderId";
-    $querySupplierStockInv=mysqli_query($link,$sqlSupplierStockInv)or die("ERROR_SNSC : 01");
-    $supplierStockInv=mysqli_fetch_assoc($querySupplierStockInv);
+    $orderId=(int)($_POST['orderId'] ?? 0);
+
+    // كل خطوة فى السلسلة دي (فاتورة -> أمر شراء -> أمر مورد) لازم تتأكد إنها لقت نتيجة قبل
+    // ما تكمل - لو حلقة فى السلسلة مفقودة (زى فاتورة رقم أمرها مش موجود فى purchasesorder)
+    // كانت بتوصل لاستعلام SQL ناقص (WHERE custPOId = ، من غير قيمة) وتوقف الصفحة بالكامل.
+    $stmt = mysqli_prepare($link, "SELECT `supplierOrderNum` FROM `supplierInvoice` WHERE `suppliersInvoiceId` = ?");
+    mysqli_stmt_bind_param($stmt, "i", $orderId);
+    mysqli_stmt_execute($stmt);
+    $supplierStockInv = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+    if (!$supplierStockInv) {
+     echo "<tr><td colspan='4'>Invoice not found.</td></tr>";
+     exit;
+    }
     $soNum=$supplierStockInv['supplierOrderNum'];
-    $sqlPurOffer="SELECT `poId` FROM `purchasesorder` WHERE `purchasesOrderNum` = '$soNum'";
-    $queryPurOffer=mysqli_query($link,$sqlPurOffer)or die("ERROR_SNSC : 01");
-    $manufacturInv=mysqli_fetch_assoc($queryPurOffer);
+
+    $stmt = mysqli_prepare($link, "SELECT `poId` FROM `purchasesorder` WHERE `purchasesOrderNum` = ?");
+    mysqli_stmt_bind_param($stmt, "s", $soNum);
+    mysqli_stmt_execute($stmt);
+    $manufacturInv = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+    if (!$manufacturInv) {
+     echo "<tr><td colspan='4'>Linked purchase order (" . htmlspecialchars($soNum) . ") not found for this invoice.</td></tr>";
+     exit;
+    }
     $poId=$manufacturInv['poId'];
-    $sqlSupplierOrder="SELECT `SOId` FROM `supplierorder` WHERE `custPOId` = $poId";
-    $querySupplierOrderData=mysqli_query($link,$sqlSupplierOrder)or die("ERROR_SNSC : 01");
-    $supplierOrderData=mysqli_fetch_assoc($querySupplierOrderData);
+
+    $stmt = mysqli_prepare($link, "SELECT `SOId` FROM `supplierorder` WHERE `custPOId` = ?");
+    mysqli_stmt_bind_param($stmt, "i", $poId);
+    mysqli_stmt_execute($stmt);
+    $supplierOrderData = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+    if (!$supplierOrderData) {
+     echo "<tr><td colspan='4'>Linked supplier order not found for this invoice.</td></tr>";
+     exit;
+    }
     $SOId=$supplierOrderData['SOId'];
 
 
@@ -37,6 +61,12 @@ $total=0;
      // Get Supplier Order Items Countant
      $itemId=$supplierInoiceGetData['ItemRowId'];
      $orderType=$supplierInoiceGetData['soType'];
+     // Reset per-item values each loop iteration - otherwise, when an item has no
+     // matching row in supplierInvoiceData, it would silently repeat the previous
+     // item's quantity/price/total instead of showing zero.
+     $quantity=0;
+     $col2=0;
+     $col3=0;
      if($orderType == "Automatic"){
       $sqlOrderItems="SELECT `doorspecs` FROM `autodoorsoffer` WHERE `id` = $itemId";
       $queryOrderItemsData=mysqli_query($link,$sqlOrderItems)or die("ERROR_SNSC : 01");
